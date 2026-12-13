@@ -152,24 +152,44 @@ function Grid({
   )
 }
 
+const dataCache = new WeakMap()
+
+function getCached(request, path) {
+  return path ? dataCache.get(request)?.get(path) ?? null : null
+}
+
+function setCached(request, path, data) {
+  let map = dataCache.get(request)
+  if (!map) {
+    map = new Map()
+    dataCache.set(request, map)
+  }
+  map.set(path, data)
+}
+
 function useData(request, path, refresh, interval) {
-  const [result, setResult] = useState({path: null, data: null, error: ''})
+  const cached = getCached(request, path)
+  const [result, setResult] = useState(() => ({path: cached ? path : null, data: cached, error: ''}))
   useEffect(() => {
     if (!path) return
     let disposed = false
+    const immediate = getCached(request, path)
+    if (immediate) setResult({path, data: immediate, error: ''})
     async function load() {
       try {
         const data = await request(path)
+        setCached(request, path, data)
         if (!disposed) setResult({path, data, error: ''})
       } catch (failure) {
-        if (!disposed) setResult(previous => ({path, data: previous.path === path ? previous.data : null, error: failure.message}))
+        if (!disposed) setResult(previous => ({path, data: previous.path === path ? previous.data : getCached(request, path), error: failure.message}))
       }
     }
     load()
-    const timer = interval && window.setInterval(load, interval)
+    const timer = interval && window.setInterval(() => {if (!document.hidden) load()}, interval)
     return () => {disposed = true; if (timer) window.clearInterval(timer)}
   }, [request, path, refresh, interval])
-  return result.path === path ? result : {}
+  if (result.path === path) return result
+  return cached ? {path, data: cached, error: ''} : {}
 }
 
 function Dashboard({request, refresh, go, tenants, permitted}) {

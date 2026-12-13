@@ -49,7 +49,11 @@ class WorkspaceController extends Controller
             && !DB::table('users')->where('id', $user->id)->value('operator_totp'), 403, 'Operator enrollment required.');
         abort_if($user->tenant_id !== null && PlatformSettings::current()['maintenance'], 503, 'The platform is undergoing maintenance.');
         abort_if($user->role !== 'superadmin' && $user->tenant_id === null, 403, 'Workspace access unavailable.');
-        abort_unless($user->tenant_id === null || $this->policy($user)['allowed'], 403, 'Workspace access is suspended or expired.');
+        $policy = $user->tenant_id === null ? null : $this->policy($user);
+        abort_unless($policy === null || $policy['allowed'], 403, 'Workspace access is suspended or expired.');
+        if ($policy !== null) {
+            $user->_policy = $policy;
+        }
         return $user;
     }
 
@@ -119,7 +123,9 @@ class WorkspaceController extends Controller
         $actor = $this->actor($request);
         $super = $actor->role === 'superadmin';
         $memberQuery = DB::table('users')->whereNotNull('tenant_id');
-        $features = $super ? [] : $this->policy($actor)['features'];
+        $policy = $actor->_policy ?? ($super ? null : $this->policy($actor));
+        unset($actor->_policy);
+        $features = $super ? [] : $policy['features'];
         $organization = $super ? null : DB::table('tenants')->where('id', $actor->tenant_id)
             ->first(['name', 'slug', 'organization_code', 'logo_url', 'favicon_url', 'primary_color', 'secondary_color', 'email', 'mobile']);
 

@@ -124,6 +124,7 @@ function App() {
     if (!token) return
     let mounted = true
     const timer = setInterval(async () => {
+      if (document.hidden) return
       try {
         const data = await api('/workspace', token)
         if (mounted) setWorkspace(data)
@@ -135,7 +136,7 @@ function App() {
           setError(failure.message)
         }
       }
-    }, 15000)
+    }, 60000)
     return () => {mounted = false; clearInterval(timer)}
   }, [token])
 
