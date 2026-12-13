@@ -1,0 +1,16 @@
+/.mysql/
+/frontend/node_modules/
+/frontend/dist/
+/backend/vendor/
+/backend/node_modules/
+/backend/.phpunit.cache
+/backend/storage/logs/*.log
+/backend/storage/framework/cache/data/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/views/*
+!/backend/storage/framework/cache/data/.gitignore
+!/backend/storage/framework/sessions/.gitignore
+!/backend/storage/framework/views/.gitignore
+.cursor
+agent-transcripts
+
