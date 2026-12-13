@@ -173,9 +173,10 @@ function App() {
     setBusy(true)
     setError('')
     try {
+      const previousToken = token
       const session = await api('/login', null, 'POST', typeof credentials === 'string' ? demoCredentials(credentials) : credentials)
-      const data = await api('/workspace', session.token)
-      if (token) await api('/session', token, 'DELETE').catch(() => {})
+      const data = session.workspace ?? await api('/workspace', session.token)
+      if (previousToken) api('/session', previousToken, 'DELETE').catch(() => {})
       openSession(session.token, data)
     } catch (failure) {
       setError(failure.message)
@@ -185,19 +186,13 @@ function App() {
     }
   }
 
-  async function logout() {
-    try {
-      await api('/session', token, 'DELETE')
-    } catch (failure) {
-      if (![401, 403, 503].includes(failure.status)) {
-        setError(failure.message)
-        return
-      }
-    }
+  function logout() {
+    const activeToken = token
     sessionStorage.removeItem('estate-token')
     setToken(null)
     setWorkspace(null)
     setError('')
+    if (activeToken) api('/session', activeToken, 'DELETE').catch(() => {})
   }
 
   async function mutate(path, method, body) {

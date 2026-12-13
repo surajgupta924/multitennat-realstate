@@ -75,7 +75,8 @@ class WorkspaceController extends Controller
             ->where($isMobile ? 'users.mobile' : 'users.email', $identifier)
             ->when($code, fn ($query) => $query->where('tenants.organization_code', strtoupper($code)))
             ->addSelect('users.password', 'users.operator_totp')->first();
-        if (!$user || !Hash::check($data['password'], $user->password) || ($user->tenant_id !== null && !$this->policy($user)['allowed'])) {
+        $policy = ($user && $user->tenant_id !== null) ? $this->policy($user) : null;
+        if (!$user || !Hash::check($data['password'], $user->password) || ($policy !== null && !$policy['allowed'])) {
             PlatformAudit::write($request, 'auth.login_failed', null, $user?->tenant_id, $user?->id);
             abort(401, 'Invalid credentials or workspace unavailable.');
         }
@@ -98,7 +99,8 @@ class WorkspaceController extends Controller
             ]);
             PlatformAudit::write($request, 'auth.login', $user->id, $user->tenant_id, $user->id);
         });
-        return ['token' => $token];
+        unset($user->password, $user->operator_totp);
+        return ['token' => $token, 'workspace' => $this->workspacePayload($request, $user, $policy)];
     }
 
     public function logout(Request $request)
@@ -121,9 +123,14 @@ class WorkspaceController extends Controller
     public function workspace(Request $request)
     {
         $actor = $this->actor($request);
+        return $this->workspacePayload($request, $actor, $actor->_policy ?? null);
+    }
+
+    private function workspacePayload(Request $request, object $actor, ?array $policy = null): array
+    {
         $super = $actor->role === 'superadmin';
         $memberQuery = DB::table('users')->whereNotNull('tenant_id');
-        $policy = $actor->_policy ?? ($super ? null : $this->policy($actor));
+        $policy ??= $super ? null : $this->policy($actor);
         unset($actor->_policy);
         $features = $super ? [] : $policy['features'];
         $organization = $super ? null : DB::table('tenants')->where('id', $actor->tenant_id)
