@@ -23,7 +23,8 @@ const modules = {
 }
 const roles = {superadmin: 'Super Admin', admin: 'Admin', employee: 'Employee'}
 const demo = {superadmin: 'super', admin: 'admin', employee: 'employee'}
-const demoEnabled = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+const demoRoles = {admin: 'Admin', employee: 'Employee'}
+const demoEnabled = true
 const money = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0})
 const shortMoney = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', notation: 'compact'})
 const initials = name => name.split(/\s+/).slice(0, 2).map(part => part[0]).join('')
@@ -87,7 +88,7 @@ function Login({onLogin, error, busy, branding}) {
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>Sign in <ArrowRight size={16}/></button>
     </form>
-    {demoEnabled && <div className="demo-buttons">{Object.entries(roles).map(([role, label]) =>
+    {demoEnabled && <div className="demo-buttons">{Object.entries(demoRoles).map(([role, label]) =>
       <button key={role} className="secondary" disabled={busy} onClick={() => fillDemoCredentials(role)}>{label} demo</button>)}</div>}
     <div className="platform-legal">{branding?.terms_url && <a href={branding.terms_url}>Terms</a>}{branding?.privacy_url && <a href={branding.privacy_url}>Privacy</a>}</div>
   </section></div>
@@ -347,7 +348,7 @@ function Workspace({workspace, mutate, request, login, logout, busy, error, bran
           {!!announcements.length && <><strong>Announcements</strong>{announcements.map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.body}</p></details>)}</>}
           <strong>Upcoming work</strong>{reminders.slice(0, 5).map(row => <button key={row.id} onClick={() => {go(row.kind); setEditor(row)}}><span>{row.name}</span><small>{dateLabel(row.due_on)}</small></button>)}{!reminders.length && <p>You’re all caught up.</p>}</div>}
         {panel === 'account' && <div className="popover header-popover"><strong>{user.name}</strong><p>{user.email}</p>
-          {demoEnabled && Object.entries(roles).map(([key, label]) => <button key={key} disabled={busy || user.role === key} onClick={() => login(key)}>{label} demo {user.role === key && <Check size={15}/>}</button>)}
+          {demoEnabled && Object.entries(demoRoles).map(([key, label]) => <button key={key} disabled={busy || user.role === key} onClick={() => login(key)}>{label} demo {user.role === key && <Check size={15}/>}</button>)}
           <button onClick={logout}><LogOut size={16}/> Sign out</button>
         </div>}
       </header>
